@@ -72,34 +72,9 @@ $ export DIGDAG_TEST_POSTGRESQL="$(cat config/test_postgresql.properties)"
 
 ```
 $ ./gradlew cli
-$ ./gradlew cli -PwithoutUi  # build without integrated UI
 ```
-
-(If the command fails during building UI due to errors from `node` command, you can try to add `-PwithoutUi` argument to exclude the UI from the package).
 
 It makes an executable in `pkg/`, e.g. `pkg/digdag-$VERSION.jar`.
-
-### Develop digdag-ui
-
-Node.js development server is useful because it reloads changes of digdag-ui source code automatically.
-
-First, put following lines to ~/.config/digdag/config and start digdag server:
-
-```
-server.http.headers.access-control-allow-origin = http://localhost:9000
-server.http.headers.access-control-allow-headers = origin, content-type, accept, authorization, x-td-account-override, x-xsrf-token, cookie
-server.http.headers.access-control-allow-credentials = true
-server.http.headers.access-control-allow-methods = GET, POST, PUT, DELETE, OPTIONS, HEAD
-server.http.headers.access-control-max-age = 1209600
-```
-
-Then, start digdag-ui development server:
-
-```
-$ cd digdag-ui/
-$ npm install
-$ npm run dev    # starts dev server on http://localhost:9000/
-```
 
 ### Updating REST API document
 
