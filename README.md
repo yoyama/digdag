@@ -20,7 +20,7 @@ The list of release note is [here](https://github.com/treasure-data/digdag/tree/
 
 ### Prerequirements
 
-* JDK 8
+* JDK 11 or higher
 * Node.js 12.x
 
 Installing Node.js using nodebrew:
@@ -152,7 +152,7 @@ signing.gnupg.passphrase=(the passphrase used to protect your private key)
 
 ### Release procedure
 
-As mentioned in the prerequirements, we need to build with JDK 8 in this procedure.
+As mentioned in the prerequirements, we need to build with JDK 11 or higher in this procedure.
 
 1. run `git pull upstream master --tags`.
 1. run `./gradlew setVersion -Pto=<version>` command.

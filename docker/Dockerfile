@@ -1,4 +1,4 @@
-FROM azul/zulu-openjdk:8
+FROM azul/zulu-openjdk:11
 
 ENV DEBIAN_FRONTEND noninteractive
 ENV TERM dumb

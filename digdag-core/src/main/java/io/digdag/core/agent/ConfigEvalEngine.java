@@ -66,9 +66,7 @@ public class ConfigEvalEngine
 
     enum JsEngineType
     {
-        NASHORN("nashorn"),
-        GRAAL("graal"),
-        NASHORN_GRAAL_CHECK("nashorn-graal-check");
+        GRAAL("graal");
 
         final String configName;
 
@@ -81,38 +79,21 @@ public class ConfigEvalEngine
     private static JsEngineType parseJsEngineType(String type)
     {
         switch (type) {
-        case "nashorn":
-            return JsEngineType.NASHORN;
         case "graal":
             return JsEngineType.GRAAL;
-        case "nashorn-graal-check":
-            return JsEngineType.NASHORN_GRAAL_CHECK;
         default:
-            throw new ConfigException("Parameter 'eval.js-engine-type' must be either of nashorn, graal, or nashorn-graal-check but got " + type);
+            throw new ConfigException("Parameter 'eval.js-engine-type' must be graal but got " + type);
         }
-    }
-
-    @VisibleForTesting
-    static int getJavaVersionMajor()
-    {
-        String javaSpecVer = System.getProperty("java.specification.version");
-        return Integer.parseInt(javaSpecVer.split("[^0-9]")[0]);
     }
 
     @VisibleForTesting
     static JsEngineType defaultJsEngineType()
     {
-        // Return NASHORN if runtime Java VM is older than 11. Otherwise,
-        // by default, return GRAAL. This is because org.graalvm.js:js depends
-        // on JVMCI (JEP 243) which is available only from Java 11.
-        if (getJavaVersionMajor() < 11) {
-            return JsEngineType.NASHORN;
-        }
+        // GraalJS is always used as the default JavaScript engine
         return JsEngineType.GRAAL;
     }
 
     private final JsEngineType jsEngineType;
-    private final NashornJsEngine nashorn;
     private final GraalJsEngine graal;
     private final ObjectMapper jsonMapper;
 
@@ -132,16 +113,7 @@ public class ConfigEvalEngine
         logger.debug("Using JavaScript engine: {}", jsEngineType.configName);
         this.jsEngineType = jsEngineType;
         switch (jsEngineType) {
-        case NASHORN:
-            this.nashorn = new NashornJsEngine();
-            this.graal = null;
-            break;
         case GRAAL:
-            this.nashorn = null;
-            this.graal = new GraalJsEngine(extendedSyntax);
-            break;
-        case NASHORN_GRAAL_CHECK:
-            this.nashorn = new NashornJsEngine();
             this.graal = new GraalJsEngine(extendedSyntax);
             break;
         default:
@@ -250,57 +222,6 @@ public class ConfigEvalEngine
         }
     }
 
-    private static class CheckingJsEvaluator
-        implements JsEngine.Evaluator
-    {
-        private final JsEngine.Evaluator evaluator;
-        private final JsEngine.Evaluator checker;
-
-        CheckingJsEvaluator(JsEngine.Evaluator evaluator, JsEngine.Evaluator checker)
-        {
-            this.evaluator = evaluator;
-            this.checker = checker;
-        }
-
-        @Override
-        public String evaluate(String code, Config scopedParams, ObjectMapper jsonMapper)
-            throws TemplateException
-        {
-            String resultText = null;
-            String checkText = null;
-            TemplateException resultEx = null;
-            Exception checkEx = null;
-            try {
-                resultText = evaluator.evaluate(code, scopedParams, jsonMapper);
-            }
-            catch (TemplateException ex) {
-                resultEx = ex;
-            }
-
-            try {
-                checkText = checker.evaluate(code, scopedParams, jsonMapper);
-            }
-            catch (Exception ex) { // We should catch all exception to avoid GraalJS side effect.
-                checkEx = ex;
-            }
-
-            if (resultText == null && checkText != null ||
-                    resultText != null && !resultText.equals(checkText)) {
-                logger.debug("Detected incompatibility between Nashorn and GraalJS. Code: {}", code);
-                logger.debug("Incompatibility info: Nashorn return:{} exception:{} GraalJS return:{} exception:{}",
-                        resultText == null? "null" : resultText,
-                        resultEx == null? "null" : resultEx.toString(),
-                        checkText == null? "null" : checkText,
-                        checkEx == null? "null" : checkEx.toString()
-                        );
-            }
-
-            if (resultEx != null) {
-                throw resultEx;
-            }
-            return resultText;
-        }
-    }
 
     @DigdagTimed(value = "ceval_", category = "agent", appendMethodName = true)
     protected Config eval(Config config, Config params)
@@ -309,29 +230,8 @@ public class ConfigEvalEngine
         ObjectNode object = config.convert(ObjectNode.class);
 
         Object built;
-        switch (jsEngineType) {
-        case NASHORN:
-            try (JsEngine.Evaluator evaluator = nashorn.newEvaluator(params)) {
-                built = new Context(params, evaluator).evalObjectRecursive(object);
-            }
-            break;
-
-        case GRAAL:
-            try (JsEngine.Evaluator evaluator = graal.newEvaluator(params)) {
-                built = new Context(params, evaluator).evalObjectRecursive(object);
-            }
-            break;
-
-        case NASHORN_GRAAL_CHECK:
-            try (JsEngine.Evaluator evaluator = nashorn.newEvaluator(params);
-                    JsEngine.Evaluator checker = graal.newEvaluator(params);
-                    JsEngine.Evaluator checkingEvaluator = new CheckingJsEvaluator(evaluator, checker)) {
-                built = new Context(params, checkingEvaluator).evalObjectRecursive(object);
-            }
-            break;
-
-        default:
-            throw new UnsupportedOperationException();
+        try (JsEngine.Evaluator evaluator = graal.newEvaluator(params)) {
+            built = new Context(params, evaluator).evalObjectRecursive(object);
         }
 
         return config.getFactory().create(built);
@@ -368,29 +268,8 @@ public class ConfigEvalEngine
         throws TemplateException
     {
         String resultText;
-        switch (jsEngineType) {
-        case NASHORN:
-            try (JsEngine.Evaluator evaluator = nashorn.newEvaluator(params)) {
-                resultText = evaluator.evaluate(content, params, jsonMapper);
-            }
-            break;
-
-        case GRAAL:
-            try (JsEngine.Evaluator evaluator = graal.newEvaluator(params)) {
-                resultText = evaluator.evaluate(content, params, jsonMapper);
-            }
-            break;
-
-        case NASHORN_GRAAL_CHECK:
-            try (JsEngine.Evaluator evaluator = nashorn.newEvaluator(params);
-                    JsEngine.Evaluator checker = graal.newEvaluator(params);
-                    JsEngine.Evaluator checkingEvaluator = new CheckingJsEvaluator(evaluator, checker)) {
-                resultText = checkingEvaluator.evaluate(content, params, jsonMapper);
-            }
-            break;
-
-        default:
-            throw new UnsupportedOperationException();
+        try (JsEngine.Evaluator evaluator = graal.newEvaluator(params)) {
+            resultText = evaluator.evaluate(content, params, jsonMapper);
         }
 
         if (resultText == null) {

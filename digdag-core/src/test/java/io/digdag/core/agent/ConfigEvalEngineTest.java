@@ -31,17 +31,10 @@ public class ConfigEvalEngineTest
     public void setUp()
             throws Exception
     {
-        if (ConfigEvalEngine.getJavaVersionMajor() >= 11) { // Nashorn is deprecated from Java11
-            engines = Arrays.asList(
-                new ConfigEvalEngine(ConfigEvalEngine.JsEngineType.GRAAL, false)
-            );
-        }
-        else {
-            engines = Arrays.asList(
-                new ConfigEvalEngine(ConfigEvalEngine.JsEngineType.NASHORN, false),
-                new ConfigEvalEngine(ConfigEvalEngine.JsEngineType.GRAAL, false)
-            );
-        }
+        // Only GraalJS is supported
+        engines = Arrays.asList(
+            new ConfigEvalEngine(ConfigEvalEngine.JsEngineType.GRAAL, false)
+        );
     }
 
     private Config params()

@@ -6,6 +6,7 @@ Digdag runs on Java. Make sure Java Runtime is installed.
 
 | Digdag version | Java Runtime Version |
 |----------------|----------------------|
+| >= 0.10.6      | Java 11 or higher    |
 | >= 0.10.0      | Java 8 or 11         |
 | <  0.10.0      | Java 8               |
 
@@ -70,7 +71,7 @@ Then, run Step 1 again.
 
 ### Got error?
 
-If you got an error such as **'Unsupported major.minor version 52.0'**, please download and install the latest [Java SE Development Kit 8](http://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html) (must be newer than **8u72**).
+If you got an error such as **'Unsupported major.minor version'**, please download and install Java 11 or higher from [Oracle](https://www.oracle.com/java/technologies/downloads/) or use [OpenJDK](https://openjdk.org/).
 
 ## 3. Running sample workflow
 
